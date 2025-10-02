@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Beauty Market</title>
+  <style>
+    :root{--accent:#b04;--bg:#f8f6f9;--card:#fff;--muted:#666}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Arial,Helvetica,sans-serif;margin:0;background:var(--bg);color:#222}
+    header{background:linear-gradient(90deg,#ffe6f0, #fff);padding:14px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .logo{font-weight:700;color:var(--accent);font-size:18px}
+    .search{flex:1;min-width:200px;display:flex}
+    .search input{flex:1;padding:10px;border-radius:8px;border:1px solid #e6dfe6}
+    .controls{display:flex;gap:8px}
+    .btn{
+      background:var(--accent);
+      color:white;
+      padding:10px 55px;
+      border-radius:8px;
+      border:0;
+      cursor:pointer;
+      transition: transform 0.18s cubic-bezier(.4,1.4,.6,1), box-shadow 0.18s, background 0.18s;
+    }
+    .btn.secondary{
+      background:transparent;
+      color:var(--accent);
+      border:1px solid var(--accent);
+      transition: transform 0.18s cubic-bezier(.4,1.4,.6,1), box-shadow 0.18s, background 0.18s;
+    }
+    .btn:hover, .btn:focus {
+      transform: scale(1.07);
+      box-shadow: 0 4px 16px rgba(176,4,68,0.12);
+      background: #c0165a;
+    }
+    .btn.secondary:hover, .btn.secondary:focus {
+      background: #ffe6f0;
+      box-shadow: 0 4px 16px rgba(176,4,68,0.08);
+      transform: scale(1.07);
+    }
+    .btn:active, .btn.secondary:active {
+      transform: scale(0.97);
+      box-shadow: 0 2px 8px rgba(176,4,68,0.10);
+    }
+
+    .container{max-width:1100px;margin:20px auto;padding:0 16px}
+    .topbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+    .tabs{display:flex;gap:8px}
+    .tab{padding:8px 12px;border-radius:8px;border:1px solid #eee;background:transparent;cursor:pointer}
+    .tab.active{background:var(--accent);color:#fff}
+
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  @media(max-width:1000px){.grid{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}}
+  @media(max-width:500px){.grid{grid-template-columns:1fr;gap:8px}}
+
+    .card{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:8px}
+    .card img{width:100%;height:160px;object-fit:cover;border-radius:8px}
+    .meta{display:flex;justify-content:space-between;align-items:center}
+    .small{font-size:13px;color:var(--muted)}
+    .price{font-weight:700;color:var(--accent)}
+
+    form.add{margin-top:18px;background:linear-gradient(180deg,#fff,#fffbff);padding:12px;border-radius:12px}
+    form.add .row{display:flex;gap:8px;flex-wrap:wrap}
+    form.add input,form.add select,form.add textarea{padding:8px;border-radius:8px;border:1px solid #eee;min-width:160px}
+
+    .suggestions{display:flex;gap:8px;overflow:auto;padding:8px 0;margin-bottom:12px}
+    .suggestions .pill{background:#fff;padding:8px 12px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+
+    footer{padding:24px;text-align:center;color:var(--muted);font-size:13px}
+
+    /* mobile menu */
+    .mobile-actions{display:none}
+    @media(max-width:700px){.controls{display:none}.mobile-actions{display:flex;gap:8px}}
+
+    /* Cadastro customizado */
+    .cadastro-container {
+      max-width: 400px;
+      min-height: 360px;
+      margin: 48px auto;
+      padding: 32px 50px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 6px 24px rgba(0,0,0,.08);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: relative;
+    }
+    .cadastro-titulo {
+      color: var(--accent);
+      margin-bottom: 8px;
+      font-size: 26px;
+      font-weight: 700;
+    }
+    .cadastro-subtitulo {
+      margin-bottom: 18px;
+      color: var(--muted);
+      font-size: 16px;
+    }
+    .cadastro-opcoes {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .cadastro-form {
+      margin-top: 0;
+      background: linear-gradient(180deg,#fff,#fffbff);
+      padding: 12px 0 0 0;
+      border-radius: 12px;
+      box-shadow: none;
+    }
+    .btn-voltar {
+      position: absolute;
+      top: 13px;
+      left: 13px;
+      font-size: 17px;
+      padding: 0;
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+      box-shadow: 0 2px 8px rgba(176,4,68,0.08);
+    }
+    @media(max-width:500px){
+      .cadastro-container{padding:18px 6px;}
+    }
+  </style>
+</head>
+<body>
+  
+  <div id="app">
+    <header v-if="!isLogged" style="background:transparent;box-shadow:none;">
+      <div v-if="!showForm" class="cadastro-container">
+        <h2 class="cadastro-titulo">Cadastro</h2>
+        <p class="cadastro-subtitulo">Como deseja acessar?</p>
+        <div class="cadastro-opcoes">
+          <button class="btn" @click="showForm = 'vendedor'">Entrar como Vendedor</button>
+          <button class="btn secondary" @click="showForm = 'cliente'">Entrar como Cliente</button>
+        </div>
+      </div>
+      <div v-else-if="showForm === 'vendedor'" class="cadastro-container">
+        <button class="btn secondary btn-voltar" @click="showForm = ''" title=""><b>&larr;</b></button>
+        <h2 class="cadastro-titulo">Cadastro Vendedor</h2>
+        <form class="add cadastro-form" @submit.prevent="loginVendedor">
+          <div class="row">
+            <input v-model="vendedor.nome" placeholder="Nome" required />
+            <input v-model="vendedor.email" type="email" placeholder="Email" required />
+            <input v-model="vendedor.whatsapp" placeholder="WhatsApp" required />
+          </div>
+          <button class="btn" type="submit" style="width:100%;margin-top:12px;">Entrar</button>
+        </form>
+      </div>
+
+      <div v-else-if="showForm === 'cliente'" class="cadastro-container">
+        <button class="btn secondary btn-voltar" @click="showForm = ''" title=""><b>&larr;</b></button>
+        <h2 class="cadastro-titulo">Cadastro Cliente</h2>
+        <form class="add cadastro-form" @submit.prevent="loginCliente">
+          <div class="row">
+            <input v-model="cliente.nome" placeholder="Nome" required />
+            <input v-model="cliente.email" type="email" placeholder="Email" required />
+            <input v-model="cliente.whatsapp" placeholder="WhatsApp" required />
+          </div>
+          <button class="btn" type="submit" style="width:100%;margin-top:12px;">Entrar</button>
+        </form>
+      </div>
+    </header>
+    <header v-else>
+      <div class="logo">Beauty Market</div>
+      <div class="search">
+        <input v-model="query" @input="onSearch" placeholder="Pesquisar por marca ou produto..." />
+      </div>
+      <div class="controls">
+        <button class="btn" @click="filterSeller = (filterSeller === 'all') ? 'mine' : 'all'">{{ filterSeller === 'all' ? 'Meus anúncios' : 'Todos anúncios' }}</button>
+        <button v-if="userType === 'vendedor'" class="btn secondary" @click="showAdd = !showAdd">{{ showAdd ? 'Fechar' : 'Adicionar produto' }}</button>
+        <div style="position:relative;">
+          <button class="btn secondary" @click="toggleUserMenu" style="margin-left:8px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;padding:0;">
+            <span style="display:inline-block;width:22px;height:22px;">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect y="4" width="22" height="2.5" rx="1.2" fill="#ad175d"/>
+                <rect y="9.25" width="22" height="2.5" rx="1.2" fill="#ad175d"/>
+                <rect y="14.5" width="22" height="2.5" rx="1.2" fill="#ad175d"/>
+              </svg>
+            </span>
+          </button>
+          <!-- Menu suspenso -->
+          <div v-if="showUserMenu" style="position:absolute;top:48px;right:0;background:#fff;border-radius:12px;box-shadow:0 4px 16px rgba(176,4,68,0.12);border:1px solid #eee;z-index:10;min-width:220px;padding:18px 0;">
+            <div style="display:flex;flex-direction:row;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid #eee;justify-content:center;">
+              <label style="cursor:pointer;position:relative;">
+                <img :src="userPhoto" alt="Foto do perfil" style="width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid #ad175d;" />
+                <input type="file" accept="image/*" @change="onProfilePhotoChange($event)" style="display:none;" />
+                <span style="position:absolute;bottom:2px;right:2px;background:#fff;border-radius:50%;padding:2px;box-shadow:0 1px 4px #ad175d33;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="3" y="7" width="18" height="14" rx="3" fill="#ad175d"/>
+                    <circle cx="12" cy="14" r="3" fill="#fff"/>
+                    <rect x="9" y="3" width="6" height="4" rx="1.5" fill="#ad175d"/>
+                  </svg>
+                </span>
+              </label>
+              <div style="font-weight:700;font-size:16px;color:#ad175d;white-space:nowrap;">{{ userName }}</div>
+            </div>
+            <button @click="openConfig" style="width:100%;background:none;border:0;padding:12px 18px;text-align:left;color:#ad175d;cursor:pointer;font-size:15px;display:flex;align-items:center;gap:10px;">
+              <span style="display:inline-flex;align-items:center;">
+                <svg width="19" height="17" viewBox="0 0 21 24" fill="none" style="vertical-align:middle;">
+                  <g>
+                    <circle cx="12" cy="12" r="3" fill="#ad175d"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09A1.65 1.65 0 0 0 9 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="#ad175d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                  </g>
+                </svg>
+              </span>
+              Configuração
+            </button>
+            <button @click="openHelp" style="width:100%;background:none;border:0;padding:12px 18px;text-align:left;color:#166ae7;cursor:pointer;font-size:15px;display:flex;align-items:center;gap:10px;">
+              <span style="display:inline-flex;align-items:center;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2v2zm1.07-7.75c-.9.92-1.07 1.25-1.07 2.25h-2v-.5c0-1.1.36-1.99 1.07-2.7.82-.82 1.43-1.37 1.43-2.3 0-1.1-.9-2-2-2s-2 .9-2 2H6c0-2.21 1.79-4 4-4s4 1.79 4 4c0 1.4-.77 2.16-1.93 3.25z" fill="#166ae7"/></svg>
+              </span>
+              Ajuda
+            </button>
+            <button @click="logout" style="width:100%;background:none;border:0;padding:12px 18px;text-align:left;color:#b04;cursor:pointer;font-size:15px;display:flex;align-items:center;gap:10px;">
+              <span style="display:inline-flex;align-items:center;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="vertical-align:middle;">
+                  <path d="M16 13v-2H7V8l-5 4 5 4v-3h9zm5-10H5c-1.1 0-2 .9-2 2v6h2V5h14v14H5v-6H3v6c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z" fill="#b04"/>
+                </svg>
+              </span>
+              Logout
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="mobile-actions">
+        <button class="btn" @click="toggleFilters">Filtros</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <main v-if="isLogged" class="container">
+        <div class="topbar">
+          <div class="tabs">
+            <div :class="['tab', currentTab==='all'?'active':'']" @click="currentTab='all'">Todos</div>
+            <div :class="['tab', currentTab==='available'?'active':'']" @click="currentTab='available'">Disponíveis</div>
+            <div :class="['tab', currentTab==='unavailable'?'active':'']" @click="currentTab='unavailable'">Indisponíveis</div>
+          </div>
+
+          <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+            <select v-model="categoryFilter">
+              <option value="">Todas categorias</option>
+              <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
+            </select>
+
+            <select v-model="sortBy">
+              <option value="newest">Mais recentes</option>
+              <option value="priceAsc">Menor preço</option>
+              <option value="priceDesc">Maior preço</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="suggestions" v-if="suggestions.length">
+          <div class="pill" v-for="s in suggestions" :key="s.id" @click="applySuggestion(s)">{{ s.title }} — <b>{{ s.priceText }}</b></div>
+        </div>
+
+        <div class="grid">
+          <div class="card" v-for="p in filteredProducts" :key="p.id" style="position:relative;">
+            <img :src="p.image || placeholder" :alt="p.title" />
+              <!-- Botão de menu de opções -->
+              <button v-if="userType === 'vendedor'" @click="toggleMenu(p)" title="Opções do produto" style="position:absolute;top:10px;right:10px;background:#fff;border-radius:50%;border:1px solid #ad175d;color:#ad175d;width:32px;height:32px;display:flex;align-items:center;justify-content:center;z-index:2;box-shadow:0 2px 8px rgba(176,4,68,0.08);font-size:18px;cursor:pointer;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:auto;">
+                  <circle cx="12" cy="5" r="2" fill="currentColor"/>
+                  <circle cx="12" cy="12" r="2" fill="currentColor"/>
+                  <circle cx="12" cy="19" r="2" fill="currentColor"/>
+                </svg>
+              </button>
+              <!-- Menu de opções -->
+              <div v-if="userType === 'vendedor' && p._showMenu" style="position:absolute;top:44px;right:10px;background:#fff;border-radius:8px;box-shadow:0 4px 16px rgba(176,4,68,0.12);border:1px solid #eee;z-index:3;min-width:120px;">
+                <button @click="deleteProduct(p)" style="width:100%;background:none;border:0;padding:10px 16px;text-align:left;color:#ad175d;cursor:pointer;font-size:15px;">Excluir produto</button>
+                <button @click="editProduct(p)" style="width:100%;background:none;border:0;padding:10px 16px;text-align:left;color:#166ae7;cursor:pointer;font-size:15px;">Editar produto</button>
+              </div>
+            <!-- Formulário de edição -->
+            <div v-if="p._editing" style="position:absolute;top:60px;right:10px;left:10px;background:#fff;border-radius:12px;box-shadow:0 4px 16px rgba(176,4,68,0.12);border:1px solid #eee;z-index:4;padding:18px;">
+              <h4 style="margin-top:0;color:#ad175d;">Editar produto</h4>
+              <form @submit.prevent="saveEdit(p)">
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <input v-model="p.title" placeholder="Nome do produto" required />
+                  <input v-model="p.brand" placeholder="Marca" required />
+                  <select v-model="p.category" required>
+                    <option disabled value="">Selecione categoria</option>
+                    <option v-for="c in categories" :key="c">{{ c }}</option>
+                  </select>
+                  <input v-model.number="p.price" type="number" min="0" step="0.01" placeholder="Preço (R$)" required />
+                  <input v-model="p.image" placeholder="URL da imagem" />
+                  <input v-model="p.link" placeholder="Link do produto (opcional)" />
+                  <select v-model="p.available">
+                    <option :value="true">Disponível</option>
+                    <option :value="false">Indisponível</option>
+                  </select>
+                </div>
+                <div style="margin-top:10px;display:flex;gap:8px;">
+                  <button class="btn" type="submit">Salvar</button>
+                  <button class="btn secondary" type="button" @click="cancelEdit(p)">Cancelar</button>
+                </div>
+              </form>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:start;gap:8px">
+              <div>
+                <div style="font-weight:700">{{ p.title }}</div>
+                <div class="small">Marca: {{ p.brand }} • Vendedor: {{ p.sellerName }}</div>
+              </div>
+              <div>
+                <div class="price">{{ formatPrice(p.price) }}</div>
+                <div class="small">{{ p.available ? 'Em estoque' : 'Indisponível' }}</div>
+              </div>
+            </div>
+
+            <div style="display:grid;gap:8px;margin-top:8px">
+              <button class="btn" @click="orderProduct(p)">Fazer pedido (WhatsApp)</button>
+              <button v-if="userType === 'vendedor'" class="btn secondary" @click="toggleAvailability(p)">{{ p.available ? 'Marcar Indisponível' : 'Marcar Disponível' }}</button>
+            </div>
+
+            <div class="small" style="margin-top:6px">Link: <a :href="p.link" target="_blank" v-if="p.link">Abrir</a><span v-else class="small">—</span></div>
+          </div>
+        </div>
+
+        <form class="add" v-if="showAdd && userType === 'vendedor'" @submit.prevent="addProduct">
+          <h3>Adicionar produto</h3>
+          <div class="row">
+            <input v-model="newProduct.title" placeholder="Nome do produto (ex: Batom Matte)" required />
+            <input v-model="newProduct.brand" placeholder="Marca" required />
+            <select v-model="newProduct.category" required>
+              <option disabled value="">Selecione categoria</option>
+              <option v-for="c in categories" :key="c">{{ c }}</option>
+            </select>
+            <input v-model.number="newProduct.price" type="number" min="0" step="0.01" placeholder="Preço (R$)" required />
+
+            <input v-model="newProduct.image" placeholder="URL da imagem (ou selecione abaixo)" />
+            <input type="file" accept="image/*" @change="onFileChange($event)" />
+
+            <input v-model="newProduct.link" placeholder="Link do produto (opcional)" />
+            <input v-model="newProduct.sellerName" placeholder="Seu nome (vendedor)" required />
+            <input v-model="newProduct.sellerPhone" placeholder="WhatsApp do vendedor (código país+numero, ex: 5511999998888)" required />
+            <select v-model="newProduct.available">
+              <option :value="true">Disponível</option>
+              <option :value="false">Indisponível</option>
+            </select>
+          </div>
+          <div style="margin-top:8px">
+            <button class="btn" type="submit">Publicar anúncio</button>
+          </div>
+        </form>
+
+        <div style="margin-top:18px">
+          <p class="small">Observação: Estes produtos são devidamente legalizado e cumprem todas as normas e regulamentações vigentes. A comercialização e o consumo devem ser feitos de acordo com a legislação aplicável.</p>
+        </div>
+      </main>
+    </main>
+
+    <footer>
+      <div style="margin-top:12px; display:flex; justify-content:center; gap:18px;">
+        <a href="https://www.instagram.com/kamillypinhoo/" target="_blank" style="color:var(--accent);text-decoration:none;display:inline-flex;align-items:center;gap:6px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.5" y2="6.5"/></svg>
+        </a>
+        <a href="https://wa.me/98987547670" target="_blank" style="color:#ad175d;text-decoration:none;display:inline-flex;align-items:center;gap:6px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 32 32" fill="currentColor" style="vertical-align:middle;"><path d="M16 3C9.373 3 4 8.373 4 15c0 2.637.86 5.13 2.488 7.23L4 29l7.012-2.293A12.94 12.94 0 0 0 16 27c6.627 0 12-5.373 12-12S22.627 3 16 3zm0 22c-2.13 0-4.21-.627-5.98-1.813l-.426-.267-4.164 1.36 1.36-4.055-.277-.426C6.627 19.21 6 17.13 6 15c0-5.514 4.486-10 10-10s10 4.486 10 10-4.486 10-10 10zm5.07-7.13c-.277-.14-1.637-.808-1.89-.902-.253-.093-.437-.14-.62.14-.183.277-.713.902-.873 1.087-.16.183-.32.207-.597.07-.277-.14-1.17-.43-2.23-1.37-.824-.734-1.38-1.64-1.54-1.917-.16-.277-.017-.427.123-.567.127-.126.28-.33.42-.493.14-.163.187-.28.28-.463.093-.183.047-.347-.023-.487-.07-.14-.62-1.497-.85-2.05-.224-.54-.45-.467-.62-.477-.16-.01-.347-.012-.53-.012-.183 0-.48.07-.733.347-.253.277-.963.942-.963 2.293s.985 2.66 1.123 2.847c.14.183 1.94 2.97 4.7 4.05.657.283 1.17.453 1.57.58.66.21 1.26.18 1.73.11.527-.08 1.637-.668 1.87-1.312.233-.644.233-1.197.163-1.312-.07-.116-.253-.183-.53-.323z"/></svg>
+        </a>
+        <a href="https://t.me/kamillypinhoo" target="_blank" style="color:#166ae7;text-decoration:none;display:inline-flex;align-items:center;gap:6px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 240 240" fill="none" style="vertical-align:middle;">
+            <circle cx="126" cy="117" r="117" fill="#ad175d"/>
+            <path d="M180.6 74.6c2.1-9.5-7.2-8.2-14.7-6l-120.7 38.2c-8.2 2.6-8.1 8-1.4 10.1l30.9 9.7 11.9 36.2c1.5 4.1 2.2 5.7 7.1 5.7 4.6 0 6.6-2.1 9.1-4.6l21.8-21.1 45.3 33.3c8.3 4.6 14.3 2.2 16.4-7.7l29.7-111.8zm-97.2 61.2l74.5-46.8c3.5-2.2 6.7-.9 4.1 1.4l-60.2 54.6-2.5 27.2-16-36.4z" fill="#fff"/>
+          </svg>
+        </a>
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script>
+    const DEFAULT_WHATSAPP_NUMBER = ''; // opcional
+const { createApp } = Vue;
+
+createApp({
+  data(){
+    return {
+      placeholder: 'https://via.placeholder.com/500x400.png?text=Produto',
+      query: '',
+      currentTab: 'all',
+      categoryFilter: '',
+      sortBy: 'newest',
+      showAdd: false,
+      filterSeller: 'all',
+      isLogged: false,
+      showForm: '',
+      userType: '',
+      vendedor: JSON.parse(localStorage.getItem("beauty_vendedor")) || { nome:'', email:'', whatsapp:'' },
+      cliente: JSON.parse(localStorage.getItem("beauty_cliente")) || { nome:'', email:'', whatsapp:'' },
+      suggestions: [],
+      categories: ['Batom','Perfume','Creme','Rímel','Base','Skincare'],
+      products: JSON.parse(localStorage.getItem("beauty_products")) || [],
+      newProduct: { 
+        title:'',brand:'',category:'',price:0,image:'',
+        link:'',sellerName:'',sellerPhone:'',available:true 
+      },
+      showUserMenu: false,
+      userName: '',
+      userPhoto: localStorage.getItem('beauty_user_photo') || 'https://via.placeholder.com/100x100.png?text=Perfil'
+    }
+  },
+  computed:{
+    filteredProducts(){
+      let out = this.products.slice();
+      if(this.query.trim()){
+        const q = this.query.toLowerCase();
+        out = out.filter(p => (p.title+ ' ' + p.brand).toLowerCase().includes(q));
+      }
+      if(this.currentTab==='available') out = out.filter(p => p.available);
+      if(this.currentTab==='unavailable') out = out.filter(p => !p.available);
+      if(this.categoryFilter) out = out.filter(p => p.category === this.categoryFilter);
+      if(this.filterSeller === 'mine'){
+        const stored = localStorage.getItem('beauty_seller_name') || '';
+        out = out.filter(p => p.sellerName === stored);
+      }
+      if(this.sortBy==='priceAsc') out.sort((a,b)=>a.price-b.price);
+      if(this.sortBy==='priceDesc') out.sort((a,b)=>b.price-a.price);
+      if(this.sortBy==='newest') out.sort((a,b)=>b.createdAt - a.createdAt);
+      return out;
+    }
+  },
+  methods:{
+    salvarLocalStorage(){ // 🔹 ADICIONADO
+  localStorage.setItem("beauty_vendedor", JSON.stringify(this.vendedor));
+  localStorage.setItem("beauty_cliente", JSON.stringify(this.cliente));
+  localStorage.setItem("beauty_products", JSON.stringify(this.products));
+},
+
+    onProfilePhotoChange(e){
+      const file = e.target.files[0];
+      if(file){
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          this.userPhoto = ev.target.result;
+          localStorage.setItem('beauty_user_photo', ev.target.result);
+        };
+        reader.readAsDataURL(file);
+      }
+    },
+    toggleUserMenu(){
+      // Atualiza o nome do usuário ao abrir o menu
+      if(this.userType === 'vendedor'){
+        this.userName = this.vendedor.nome || 'Vendedor';
+      } else if(this.userType === 'cliente'){
+        this.userName = this.cliente.nome || 'Cliente';
+      }
+      this.showUserMenu = !this.showUserMenu;
+    },
+    loginVendedor(){
+      this.isLogged = true;
+      this.userType = 'vendedor';
+      localStorage.setItem('beauty_seller_name', this.vendedor.nome);
+    },
+    loginCliente(){
+      this.isLogged = true;
+      this.userType = 'cliente';
+    },
+    logout(){
+      this.isLogged = false;
+      this.userType = '';
+      this.showForm = '';
+    },
+    addProduct(){
+      const product = { 
+        ...this.newProduct, 
+        id: Date.now(), 
+        createdAt: Date.now() 
+      };
+      this.products.push(product);
+      this.newProduct = { title:'',brand:'',category:'',price:0,image:'',link:'',sellerName:'',sellerPhone:'',available:true };
+      this.showAdd = false;
+    },
+    orderProduct(p){
+      const phone = p.sellerPhone || DEFAULT_WHATSAPP_NUMBER;
+      if(!phone){ alert("WhatsApp do vendedor não informado."); return; }
+      const text = encodeURIComponent(`Olá, tenho interesse no produto: ${p.title} (${p.brand}) - R$${p.price}`);
+      window.open(`https://wa.me/${phone}?text=${text}`, "_blank");
+    },
+    deleteProduct(p){
+      this.products = this.products.filter(x => x.id !== p.id);
+    },
+    editProduct(p){
+      this.$set ? this.$set(p, "_editing", true) : p._editing = true;
+      p._showMenu = false;
+    },
+    saveEdit(p){
+      p._editing = false;
+    },
+    cancelEdit(p){
+      p._editing = false;
+    },
+    toggleMenu(p){
+      p._showMenu = !p._showMenu;
+    },
+    toggleAvailability(p){
+      p.available = !p.available;
+    },
+    applySuggestion(s){
+      this.query = s.title;
+    },
+    formatPrice(v){
+      return v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+    },
+    openConfig(){ alert("Abrir configurações..."); },
+    openHelp(){ alert("Abrir ajuda..."); },
+    onFileChange(e){
+      const file = e.target.files[0];
+      if(file){
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          this.newProduct.image = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+  }
+}).mount("#app");
+  </script>
+</body>
+</html>
